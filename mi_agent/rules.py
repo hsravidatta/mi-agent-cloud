@@ -9,8 +9,11 @@ GATHER = [
 
 def analyze(context: dict, d: dict) -> dict:
     alerts = (d.get("opsramp.alerts") or {}).get("alerts", [])
-    wp = (d.get("sap.wp.status") or {}).get("dialog", {})
-    host = [a for a in alerts if "cpu" in a["subject"].lower() or "memory" in a["subject"].lower()]
+    scope = set(context.get("impacted_cis") or [])
+    sap = not scope or any("sap" in c for c in scope)
+    wp = (d.get("sap.wp.status") or {}).get("dialog", {}) if sap else {}
+    host = [a for a in alerts if ("cpu" in a["subject"].lower() or "memory" in a["subject"].lower())
+            and (not scope or a.get("resource") in scope)]
     evidence = [f"alert:{a['id']} {a['subject']}: {a.get('description')}" for a in host[:3]]
     if wp:
         evidence.append(f"SM50: {wp.get('busy')}/{wp.get('total')} dialog WPs busy")
@@ -22,4 +25,4 @@ def analyze(context: dict, d: dict) -> dict:
         return {"status": "contributing", "confidence": 0.55, "evidence": evidence, "proposed_actions": ["Check VM sizing"],
                 "hypothesis": f"Host pressure on {host[0]['resource']} without application saturation"}
     return {"status": "ruled_out", "confidence": 0.75, "evidence": evidence or ["No host alerts"],
-            "proposed_actions": [], "hypothesis": "Hosts and platform healthy."}
+            "proposed_actions": [], "hypothesis": "No host or platform alerts on the impacted CIs; hosting healthy."}
