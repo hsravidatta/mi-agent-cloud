@@ -1,0 +1,15 @@
+# Agent profile: owned by Cloud-Platform. The MI platform pins this repo at a tagged version.
+name: "Northwind Cloud Agent"
+lob: cloud
+version: 0.1.0
+port: 8504
+owner_group: Cloud-Platform
+description: "Checks hosts, VMs and platform capacity; separates symptoms from causes."
+skills:
+  - id: investigate
+    name: Investigate major incident
+    description: "Gather cloud evidence through the governed MI tool API and return a structured finding."
+    tags: ['cloud', 'hosts', 'capacity']
+# Read-only tools this agent uses. The platform enforces its own allow-list (mi/tools/registry.py POLICY).
+tools: ['opsramp.alerts', 'sap.wp.status', 'sn.change.recent']
+autonomy: read-only        # tier 0; remediation is proposed, never executed by LOB agents
