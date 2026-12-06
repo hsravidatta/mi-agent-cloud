@@ -4,6 +4,7 @@ from __future__ import annotations
 GATHER = [
     ("opsramp.alerts", {"minutes": 60, "lob": "Cloud"}),
     ("sap.wp.status", {}),
+    ("dynatrace.problems", {"minutes": 120}),
 ]
 
 
@@ -15,6 +16,9 @@ def analyze(context: dict, d: dict) -> dict:
     host = [a for a in alerts if ("cpu" in a["subject"].lower() or "memory" in a["subject"].lower())
             and (not scope or a.get("resource") in scope)]
     evidence = [f"alert:{a['id']} {a['subject']}: {a.get('description')}" for a in host[:3]]
+    for p in (d.get("dynatrace.problems") or {}).get("problems", []):
+        if p.get("root_cause") and (not scope or p["root_cause"] in scope) and p.get("severity") == "RESOURCE_CONTENTION":
+            evidence.append(f"Dynatrace {p.get('id')}: {p.get('title')} on {p['root_cause']}")
     if wp:
         evidence.append(f"SM50: {wp.get('busy')}/{wp.get('total')} dialog WPs busy")
     if host and wp.get("busy_ratio", 0) >= 0.95:
